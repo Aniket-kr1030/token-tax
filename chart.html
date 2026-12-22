@@ -68,9 +68,12 @@
     });
     rows.forEach(function (r) { box.appendChild(r); });
   }
-  document.getElementById("sort-asc").onclick = function () { sortRows("data-tokens", 1); };
-  document.getElementById("sort-desc").onclick = function () { sortRows("data-tokens", -1); };
-  document.getElementById("sort-alpha").onclick = function () { sortRows("data-language", 1); };
+  document.getElementById("sort-asc").onclick =
+    function () { sortRows("data-tokens", 1); };
+  document.getElementById("sort-desc").onclick =
+    function () { sortRows("data-tokens", -1); };
+  document.getElementById("sort-alpha").onclick =
+    function () { sortRows("data-language", 1); };
   document.getElementById("copy-table").onclick = function () {
     var lines = ["| Language | Tokens | vs English |", "| --- | ---: | ---: |"];
     Array.prototype.forEach.call(box.children, function (r) {
@@ -78,9 +81,15 @@
       lines.push("| " + r.getAttribute("data-language") + " | " +
         r.getAttribute("data-tokens") + " | " + v.split("·")[1].trim() + " |");
     });
-    if (navigator.clipboard) { navigator.clipboard.writeText(lines.join("
-")); }
-    this.textContent = "Copied";
+    var btn = this;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lines.join("
+")).then(
+        function () { btn.textContent = "Copied"; },
+        function () { btn.textContent = "Copy failed"; });
+    } else {
+      btn.textContent = "Copy not available";
+    }
   };
 })();
 </script>

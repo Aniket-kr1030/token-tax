@@ -7,9 +7,10 @@ Hugging Face tokenizer, install `transformers` and register a counter
 with register_tokenizer(); see README.
 """
 
-from dataclasses import dataclass
-
 import math
+import os
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 
 import tiktoken
 
@@ -31,23 +32,41 @@ TOKENIZERS = {
     "o200k_base": _tiktoken_counter("o200k_base"),
     "cl100k_base": _tiktoken_counter("cl100k_base"),
 }
+_BUILTIN_TOKENIZERS = frozenset(TOKENIZERS)
 
 
-def register_tokenizer(name, counter):
-    """Register a custom counter: a function text -> int token count."""
+def register_tokenizer(name: str, counter: Callable[[str], int]) -> None:
+    """Register a custom counter: a function text -> int token count.
+
+    Built-in tokenizer names cannot be overwritten, so a stray
+    registration can never silently change published counts.
+    Re-registering your own custom name replaces it.
+    """
+    if not isinstance(name, str) or not name.strip():
+        raise ValueError("tokenizer name must be a non-empty string")
+    if not callable(counter):
+        raise ValueError("counter must be callable: text -> int")
+    if name in _BUILTIN_TOKENIZERS:
+        raise ValueError("cannot overwrite built-in tokenizer %r" % name)
     TOKENIZERS[name] = counter
 
 
-def count_tokens(text, tokenizer="o200k_base"):
+def count_tokens(text: str, tokenizer: str = "o200k_base") -> int:
     if tokenizer not in TOKENIZERS:
         raise ValueError(
             "unknown tokenizer %r; available: %s"
             % (tokenizer, ", ".join(sorted(TOKENIZERS)))
         )
-    return TOKENIZERS[tokenizer](text)
+    if not isinstance(text, str):
+        raise TypeError("text must be a string, got %s" % type(text).__name__)
+    tokens = TOKENIZERS[tokenizer](text)
+    if isinstance(tokens, bool) or not isinstance(tokens, int) or tokens < 0:
+        raise ValueError(
+            "tokenizer %r returned an invalid count: %r" % (tokenizer, tokens))
+    return tokens
 
 
-def word_count(text):
+def word_count(text: str) -> int:
     return len(text.split())
 
 
@@ -63,7 +82,8 @@ class Row:
     cost_usd: float
 
 
-def analyse(samples, tokenizer="o200k_base", price_per_million=2.50):
+def analyse(samples, tokenizer: str = "o200k_base",
+            price_per_million: float = 2.50):
     """samples: list of dicts with language/code/script/text.
 
     Returns a list of Row, in input order. Ratio is tokens divided by
@@ -71,6 +91,16 @@ def analyse(samples, tokenizer="o200k_base", price_per_million=2.50):
     price per 1M tokens for this one sample text.
     """
     _check_price(price_per_million)
+    codes = [s.get("code") for s in samples]
+    if len(set(codes)) != len(codes):
+        raise ValueError("samples must not repeat a language code")
+    for sample in samples:
+        missing = [k for k in ("language", "code", "script", "text")
+                   if k not in sample]
+        if missing:
+            raise ValueError(
+                "sample %r is missing keys: %s"
+                % (sample.get("code", "?"), ", ".join(missing)))
     english = next((s for s in samples if s["code"] == "en"), None)
     if english is None:
         raise ValueError("samples must include English (code 'en') as the base")
@@ -103,12 +133,14 @@ def _check_price(price_per_million):
         )
 
 
-def estimate_cost(tokens, price_per_million):
+def estimate_cost(tokens: float, price_per_million: float) -> float:
     _check_price(price_per_million)
+    if not math.isfinite(tokens) or tokens < 0:
+        raise ValueError("tokens must be a finite number, zero or more")
     return tokens * price_per_million / 1_000_000
 
 
-def register_hf_tokenizer(model, name=None):
+def register_hf_tokenizer(model: str, name: str | None = None) -> str:
     """Register a Hugging Face tokenizer by model id, lazily.
 
     Needs the optional `transformers` package (pip install
@@ -127,11 +159,13 @@ def register_hf_tokenizer(model, name=None):
             'pip install "token-tax[hf]"'
         ) from exc
     tok = AutoTokenizer.from_pretrained(model)
-    register_tokenizer(name or model, lambda text: len(tok.encode(text)))
+    register_tokenizer(
+        name or model,
+        lambda text: len(tok.encode(text, add_special_tokens=False)))
     return name or model
 
 
-def compare_tokenizers(text, tokenizers=None):
+def compare_tokenizers(text: str, tokenizers: Iterable[str] | None = None):
     """Count the same text with several tokenizers side by side.
 
     Returns a list of dicts: tokenizer, tokens. Defaults to every
@@ -144,7 +178,8 @@ def compare_tokenizers(text, tokenizers=None):
     ]
 
 
-def benchmark(sample_sets, tokenizer="o200k_base", price_per_million=2.50):
+def benchmark(sample_sets, tokenizer: str = "o200k_base",
+              price_per_million: float = 2.50):
     """Analyse several parallel sample sets and aggregate the ratios.
 
     sample_sets: dict of set name -> list of sample dicts, each set
@@ -197,7 +232,7 @@ def count_text_file(path, tokenizer="o200k_base", price_per_million=2.50):
     """Count tokens in one UTF-8 text file. Raises OSError on read
     problems and UnicodeDecodeError on non-UTF-8 content."""
     _check_price(price_per_million)
-    with open(path, "r", encoding="utf-8") as fh:
+    with open(path, encoding="utf-8") as fh:
         text = fh.read()
     tokens = count_tokens(text, tokenizer)
     words = word_count(text)
@@ -220,8 +255,6 @@ def count_directory(path, tokenizer="o200k_base", price_per_million=2.50,
     with the reason, never silently dropped. Returns a dict with
     per-file rows, totals, and skipped files.
     """
-    import os
-
     if not os.path.isdir(path):
         raise ValueError("not a directory: %s" % path)
     wanted = None
@@ -231,7 +264,13 @@ def count_directory(path, tokenizer="o200k_base", price_per_million=2.50,
     files = []
     skipped = []
     for root, dirs, names in os.walk(path):
-        dirs.sort()
+        # Never descend into hidden or virtualenv directories: counting
+        # a project folder should not bill you for .venv and .git.
+        dirs[:] = sorted(
+            d for d in dirs
+            if not d.startswith(".") and d not in ("venv", "__pycache__"))
+        if os.path.basename(root).startswith(".") and root != str(path):
+            continue
         for name in sorted(names):
             full = os.path.join(root, name)
             if wanted and os.path.splitext(name)[1].lower() not in wanted:
@@ -266,6 +305,9 @@ def budget(context_tokens, ratio_vs_english, english_words_per_token=0.91):
         raise ValueError("context window must be a positive number")
     if not math.isfinite(ratio_vs_english) or ratio_vs_english <= 0:
         raise ValueError("ratio must be a positive number")
+    if (not math.isfinite(english_words_per_token)
+            or english_words_per_token <= 0):
+        raise ValueError("english_words_per_token must be positive")
     english_equivalent = context_tokens / ratio_vs_english
     return {
         "context_tokens": context_tokens,

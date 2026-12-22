@@ -21,6 +21,7 @@ import csv
 import io
 import json
 import math
+import os
 import sys
 from dataclasses import asdict
 
@@ -38,7 +39,7 @@ from .core import (
     register_hf_tokenizer,
     word_count,
 )
-from .samples import ARTICLE2_SOURCE, SAMPLES, SAMPLE_SETS, SAMPLE_SOURCE
+from .samples import ARTICLE2_SOURCE, SAMPLE_SETS, SAMPLE_SOURCE, SAMPLES
 
 ROW_FIELDS = [
     "language", "code", "script", "words", "tokens",
@@ -104,7 +105,16 @@ def cmd_sample(args):
 
 
 def _read_text(args):
-    return sys.stdin.read().strip() if args.text == "-" else args.text
+    if args.text != "-":
+        return args.text
+    text = sys.stdin.read()
+    # Drop only the single trailing newline a pipe or echo adds, so
+    # stdin counts match passing the same text as an argument.
+    if text.endswith("\r\n"):
+        text = text[:-2]
+    elif text.endswith("\n"):
+        text = text[:-1]
+    return text
 
 
 def cmd_count(args):
@@ -259,7 +269,6 @@ def cmd_benchmark(args):
 
 
 def cmd_files(args):
-    import os
 
     rows = []
     skipped = []
@@ -363,11 +372,21 @@ def _price(value):
     try:
         price = float(value)
     except ValueError:
-        raise argparse.ArgumentTypeError("price must be a number")
+        raise argparse.ArgumentTypeError("price must be a number") from None
     if not math.isfinite(price) or price < 0:
         raise argparse.ArgumentTypeError(
             "price must be a finite number, zero or more")
     return price
+
+
+def _positive_int(value):
+    try:
+        number = int(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("must be a whole number") from None
+    if number <= 0:
+        raise argparse.ArgumentTypeError("must be positive")
+    return number
 
 
 def build_parser():
@@ -375,6 +394,10 @@ def build_parser():
         prog="token-tax",
         description="Measure how many more tokens Indian languages cost "
         "than English on real tokenizers.")
+    from . import __version__
+
+    parser.add_argument("--version", action="version",
+                        version="token-tax %s" % __version__)
     sub = parser.add_subparsers(dest="command", required=True)
 
     def common(p):
@@ -449,7 +472,7 @@ def build_parser():
         help="estimate how much text fits a context window by language")
     bud.add_argument("--language", required=True,
                      help="language name or code, e.g. Odia or or")
-    bud.add_argument("--context", type=int, default=128000,
+    bud.add_argument("--context", type=_positive_int, default=128000,
                      help="context window in tokens (default: 128000)")
     common(bud)
     bud.add_argument("--json", action="store_true",
@@ -464,7 +487,7 @@ def main(argv=None):
     if getattr(args, "hf_model", None):
         try:
             name = register_hf_tokenizer(args.hf_model)
-        except Exception as exc:
+        except Exception as exc:  # any loader failure is a user error here
             print("Could not load Hugging Face tokenizer %s: %s"
                   % (args.hf_model, exc), file=sys.stderr)
             return 2
@@ -472,7 +495,11 @@ def main(argv=None):
             args.tokenizer = name
     if args.command == "compare" and not args.sample and args.text is None:
         parser.error("compare needs text, or --sample")
-    return args.func(args)
+    try:
+        return args.func(args)
+    except ValueError as exc:
+        print("Error: %s" % exc, file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

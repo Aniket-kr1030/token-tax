@@ -64,7 +64,7 @@ the Assamese text follows Omniglot as printed.
 
 ## Two articles, not one sentence
 
-One short paragraph is a small sample, so v0.3.0 adds UDHR Article 2 as
+One short paragraph is a small sample, so v0.3 adds UDHR Article 2 as
 a second parallel text and reports per-article and aggregate ratios.
 Run `token-tax benchmark`. Aggregate sums tokens over the articles
 present, against English over the same articles, o200k_base:
@@ -100,8 +100,7 @@ collection checked against OHCHR PDFs.
 There is also a static web demo in `docs/index.html`: pick a tokenizer
 and a language, see the bars and a context-window estimate. It is a
 single file with no external assets, works offline, and is ready for
-GitHub Pages at https://aniket-kr1030.github.io/token-tax/ once Pages
-is enabled for the repo.
+GitHub Pages, live at https://aniket-kr1030.github.io/token-tax/.
 
 ## Why this matters
 
@@ -120,6 +119,8 @@ first step to fixing it.
 ## Quickstart
 
 ```bash
+git clone https://github.com/Aniket-kr1030/token-tax.git
+cd token-tax
 pip install -e .
 token-tax sample
 token-tax sample --tokenizer cl100k_base --price 5.00
@@ -132,7 +133,7 @@ token-tax count "your text" --json
 token-tax compare "आपका पाठ यहाँ"
 token-tax compare --sample
 token-tax benchmark
-token-tax files notes.md docs/
+token-tax files README.md docs/
 token-tax budget --language Odia --context 128000
 ```
 

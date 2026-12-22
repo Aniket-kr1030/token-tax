@@ -3,6 +3,25 @@
 All notable changes to token-tax. Versions follow semantic versioning
 loosely while the project is young: minor bumps add features.
 
+## 0.3.1
+
+Review-iteration fixes, no count changes:
+
+- `budget --context 0` and other bad input now give a clean error,
+  not a traceback. Added `--version`.
+- Stdin counting no longer strips your text: `count -` matches
+  passing the same text as an argument.
+- Hugging Face counts exclude special tokens (BOS/EOS), so they are
+  comparable with the built-in tokenizers.
+- `files` skips hidden, venv and __pycache__ directories when
+  counting a project folder.
+- Built-in tokenizer names cannot be overwritten by registration;
+  duplicate sample codes and negative inputs are rejected.
+- Demo labels aggregate tokens with the article count, since Odia
+  and romanised Hindi cover one article and the rest cover two.
+- Ruff config and typing on the public API; requires-python now
+  matches the tested range (3.10+).
+
 ## 0.3.0
 
 - Multi-article benchmark: UDHR Article 2 added as a second parallel

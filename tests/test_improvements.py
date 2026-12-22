@@ -88,7 +88,9 @@ def test_register_hf_tokenizer_with_fake_transformers(monkeypatch):
             assert model == "fake/model"
             return FakeTok()
 
-        def encode(self, text):
+        def encode(self, text, add_special_tokens=True):
+            # Special tokens (BOS/EOS) must not inflate the count.
+            assert add_special_tokens is False
             return text.split()
 
     fake.AutoTokenizer = FakeTok

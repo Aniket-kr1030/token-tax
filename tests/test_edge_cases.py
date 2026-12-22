@@ -12,7 +12,13 @@ import tiktoken
 
 from token_tax.chart import render_chart
 from token_tax.cli import main
-from token_tax.core import TOKENIZERS, analyse, count_tokens, estimate_cost, register_tokenizer
+from token_tax.core import (
+    TOKENIZERS,
+    analyse,
+    count_tokens,
+    estimate_cost,
+    register_tokenizer,
+)
 from token_tax.samples import SAMPLES
 
 # The exact table printed in README.md (o200k_base).
@@ -38,7 +44,8 @@ CL100K_TOKENS = {
 
 def test_sample_has_all_fourteen_languages():
     codes = [s["code"] for s in SAMPLES]
-    assert codes == ["en", "hi", "hi-Latn", "ta", "te", "bn", "or", "kn", "ml", "mr", "pa", "gu", "ur", "as"]
+    assert codes == ["en", "hi", "hi-Latn", "ta", "te", "bn", "or",
+                     "kn", "ml", "mr", "pa", "gu", "ur", "as"]
     for sample in SAMPLES:
         assert sample["text"].strip()
         assert sample["language"] and sample["script"]

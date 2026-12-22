@@ -2,6 +2,7 @@
 sized for a clean screenshot."""
 
 import html
+import json
 
 
 def render_chart(rows, tokenizer="o200k_base", price_per_million=2.50):
@@ -86,9 +87,12 @@ def render_chart(rows, tokenizer="o200k_base", price_per_million=2.50):
     });
     rows.forEach(function (r) { box.appendChild(r); });
   }
-  document.getElementById("sort-asc").onclick = function () { sortRows("data-tokens", 1); };
-  document.getElementById("sort-desc").onclick = function () { sortRows("data-tokens", -1); };
-  document.getElementById("sort-alpha").onclick = function () { sortRows("data-language", 1); };
+  document.getElementById("sort-asc").onclick =
+    function () { sortRows("data-tokens", 1); };
+  document.getElementById("sort-desc").onclick =
+    function () { sortRows("data-tokens", -1); };
+  document.getElementById("sort-alpha").onclick =
+    function () { sortRows("data-language", 1); };
   document.getElementById("copy-table").onclick = function () {
     var lines = ["| Language | Tokens | vs English |", "| --- | ---: | ---: |"];
     Array.prototype.forEach.call(box.children, function (r) {
@@ -96,8 +100,14 @@ def render_chart(rows, tokenizer="o200k_base", price_per_million=2.50):
       lines.push("| " + r.getAttribute("data-language") + " | " +
         r.getAttribute("data-tokens") + " | " + v.split("\u00b7")[1].trim() + " |");
     });
-    if (navigator.clipboard) { navigator.clipboard.writeText(lines.join("\n")); }
-    this.textContent = "Copied";
+    var btn = this;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(lines.join("\n")).then(
+        function () { btn.textContent = "Copied"; },
+        function () { btn.textContent = "Copy failed"; });
+    } else {
+      btn.textContent = "Copy not available";
+    }
   };
 })();
 </script>
@@ -116,9 +126,7 @@ def render_demo(data):
     of benchmark result dicts (see core.benchmark). Single file, inline
     CSS and JS, no external assets, works offline and on GitHub Pages.
     Visitors pick a tokenizer and a language to highlight."""
-    import json
-
-    payload = json.dumps(data, ensure_ascii=False)
+    payload = json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
     return """<!DOCTYPE html>
 <html lang="en">
 <head>
