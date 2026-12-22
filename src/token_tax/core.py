@@ -106,3 +106,39 @@ def _check_price(price_per_million):
 def estimate_cost(tokens, price_per_million):
     _check_price(price_per_million)
     return tokens * price_per_million / 1_000_000
+
+
+def register_hf_tokenizer(model, name=None):
+    """Register a Hugging Face tokenizer by model id, lazily.
+
+    Needs the optional `transformers` package (pip install
+    "token-tax[hf]") and downloads that model's tokenizer files on
+    first use. Counts are real runs of that tokenizer.
+
+    Example:
+        register_hf_tokenizer("Qwen/Qwen2.5-7B")
+        count_tokens("आपका पाठ", tokenizer="Qwen/Qwen2.5-7B")
+    """
+    try:
+        from transformers import AutoTokenizer
+    except ImportError as exc:
+        raise ImportError(
+            "Hugging Face support needs transformers: "
+            'pip install "token-tax[hf]"'
+        ) from exc
+    tok = AutoTokenizer.from_pretrained(model)
+    register_tokenizer(name or model, lambda text: len(tok.encode(text)))
+    return name or model
+
+
+def compare_tokenizers(text, tokenizers=None):
+    """Count the same text with several tokenizers side by side.
+
+    Returns a list of dicts: tokenizer, tokens. Defaults to every
+    registered tokenizer, built-ins first.
+    """
+    names = list(tokenizers) if tokenizers else list(TOKENIZERS)
+    return [
+        {"tokenizer": name, "tokens": count_tokens(text, name)}
+        for name in names
+    ]

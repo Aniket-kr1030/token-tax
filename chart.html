@@ -18,27 +18,71 @@
   .value { width: 150px; font-size: 14px; color: #cfd6e4;
            font-variant-numeric: tabular-nums; }
   .foot { color: #7c8698; font-size: 13px; margin-top: 28px; line-height: 1.6; }
+  .controls { margin: 0 0 18px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .controls button { background: #232833; color: #cfd6e4; border: 1px solid #333b4d;
+    border-radius: 999px; padding: 6px 14px; font-size: 13px; cursor: pointer; }
+  .controls button:hover { background: #2b3242; }
 </style>
 </head>
 <body>
 <div class="card">
   <h1>The Indic token tax</h1>
-  <p class="sub">Same sentence, ten languages. Article 1 of the Universal
+  <p class="sub">Same sentence, 14 languages. Article 1 of the Universal
   Declaration of Human Rights, counted with the o200k_base tokenizer.
   More tokens means more cost and less room in the context window.</p>
-  <div class="row"><div class="label">English</div><div class="track"><div class="bar english" style="width:19.6%"></div></div><div class="value">33 tokens &middot; 1.00x</div></div>
-  <div class="row"><div class="label">Hindi</div><div class="track"><div class="bar" style="width:32.1%"></div></div><div class="value">54 tokens &middot; 1.64x</div></div>
-  <div class="row"><div class="label">Bengali</div><div class="track"><div class="bar" style="width:33.3%"></div></div><div class="value">56 tokens &middot; 1.70x</div></div>
-  <div class="row"><div class="label">Kannada</div><div class="track"><div class="bar" style="width:33.9%"></div></div><div class="value">57 tokens &middot; 1.73x</div></div>
-  <div class="row"><div class="label">Marathi</div><div class="track"><div class="bar" style="width:38.1%"></div></div><div class="value">64 tokens &middot; 1.94x</div></div>
-  <div class="row"><div class="label">Hindi (romanised)</div><div class="track"><div class="bar" style="width:38.7%"></div></div><div class="value">65 tokens &middot; 1.97x</div></div>
-  <div class="row"><div class="label">Malayalam</div><div class="track"><div class="bar" style="width:43.5%"></div></div><div class="value">73 tokens &middot; 2.21x</div></div>
-  <div class="row"><div class="label">Telugu</div><div class="track"><div class="bar" style="width:44.6%"></div></div><div class="value">75 tokens &middot; 2.27x</div></div>
-  <div class="row"><div class="label">Tamil</div><div class="track"><div class="bar" style="width:45.2%"></div></div><div class="value">76 tokens &middot; 2.30x</div></div>
-  <div class="row"><div class="label">Odia</div><div class="track"><div class="bar" style="width:100.0%"></div></div><div class="value">168 tokens &middot; 5.09x</div></div>
+  <div class="controls">
+    <button type="button" id="sort-asc">Fewest tokens first</button>
+    <button type="button" id="sort-desc">Most tokens first</button>
+    <button type="button" id="sort-alpha">A to Z</button>
+    <button type="button" id="copy-table">Copy as Markdown table</button>
+  </div>
+  <div id="rows">
+  <div class="row" data-tokens="33" data-language="English"><div class="label">English</div><div class="track"><div class="bar english" style="width:19.6%"></div></div><div class="value">33 tokens &middot; 1.00x</div></div>
+  <div class="row" data-tokens="51" data-language="Urdu"><div class="label">Urdu</div><div class="track"><div class="bar" style="width:30.4%"></div></div><div class="value">51 tokens &middot; 1.55x</div></div>
+  <div class="row" data-tokens="54" data-language="Hindi"><div class="label">Hindi</div><div class="track"><div class="bar" style="width:32.1%"></div></div><div class="value">54 tokens &middot; 1.64x</div></div>
+  <div class="row" data-tokens="56" data-language="Bengali"><div class="label">Bengali</div><div class="track"><div class="bar" style="width:33.3%"></div></div><div class="value">56 tokens &middot; 1.70x</div></div>
+  <div class="row" data-tokens="57" data-language="Kannada"><div class="label">Kannada</div><div class="track"><div class="bar" style="width:33.9%"></div></div><div class="value">57 tokens &middot; 1.73x</div></div>
+  <div class="row" data-tokens="58" data-language="Assamese"><div class="label">Assamese</div><div class="track"><div class="bar" style="width:34.5%"></div></div><div class="value">58 tokens &middot; 1.76x</div></div>
+  <div class="row" data-tokens="59" data-language="Gujarati"><div class="label">Gujarati</div><div class="track"><div class="bar" style="width:35.1%"></div></div><div class="value">59 tokens &middot; 1.79x</div></div>
+  <div class="row" data-tokens="64" data-language="Marathi"><div class="label">Marathi</div><div class="track"><div class="bar" style="width:38.1%"></div></div><div class="value">64 tokens &middot; 1.94x</div></div>
+  <div class="row" data-tokens="65" data-language="Hindi (romanised)"><div class="label">Hindi (romanised)</div><div class="track"><div class="bar" style="width:38.7%"></div></div><div class="value">65 tokens &middot; 1.97x</div></div>
+  <div class="row" data-tokens="73" data-language="Malayalam"><div class="label">Malayalam</div><div class="track"><div class="bar" style="width:43.5%"></div></div><div class="value">73 tokens &middot; 2.21x</div></div>
+  <div class="row" data-tokens="75" data-language="Telugu"><div class="label">Telugu</div><div class="track"><div class="bar" style="width:44.6%"></div></div><div class="value">75 tokens &middot; 2.27x</div></div>
+  <div class="row" data-tokens="76" data-language="Tamil"><div class="label">Tamil</div><div class="track"><div class="bar" style="width:45.2%"></div></div><div class="value">76 tokens &middot; 2.30x</div></div>
+  <div class="row" data-tokens="102" data-language="Punjabi"><div class="label">Punjabi</div><div class="track"><div class="bar" style="width:60.7%"></div></div><div class="value">102 tokens &middot; 3.09x</div></div>
+  <div class="row" data-tokens="168" data-language="Odia"><div class="label">Odia</div><div class="track"><div class="bar" style="width:100.0%"></div></div><div class="value">168 tokens &middot; 5.09x</div></div>
+  </div>
   <p class="foot">Day 1 of bullying GPUs into doing useful work.
   Counts measured with token-tax. Cost estimates use $2.50 per 1M tokens.
   Tokenizers differ by model, so treat this as a comparison, not a bill.</p>
 </div>
+<script>
+(function () {
+  var box = document.getElementById("rows");
+  function sortRows(key, dir) {
+    var rows = Array.prototype.slice.call(box.children);
+    rows.sort(function (a, b) {
+      var x = a.getAttribute(key), y = b.getAttribute(key);
+      if (key === "data-tokens") { x = +x; y = +y; }
+      return (x < y ? -1 : x > y ? 1 : 0) * dir;
+    });
+    rows.forEach(function (r) { box.appendChild(r); });
+  }
+  document.getElementById("sort-asc").onclick = function () { sortRows("data-tokens", 1); };
+  document.getElementById("sort-desc").onclick = function () { sortRows("data-tokens", -1); };
+  document.getElementById("sort-alpha").onclick = function () { sortRows("data-language", 1); };
+  document.getElementById("copy-table").onclick = function () {
+    var lines = ["| Language | Tokens | vs English |", "| --- | ---: | ---: |"];
+    Array.prototype.forEach.call(box.children, function (r) {
+      var v = r.querySelector(".value").textContent;
+      lines.push("| " + r.getAttribute("data-language") + " | " +
+        r.getAttribute("data-tokens") + " | " + v.split("·")[1].trim() + " |");
+    });
+    if (navigator.clipboard) { navigator.clipboard.writeText(lines.join("
+")); }
+    this.textContent = "Copied";
+  };
+})();
+</script>
 </body>
 </html>

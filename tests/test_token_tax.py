@@ -27,7 +27,7 @@ def test_unknown_tokenizer_raises():
 
 def test_sample_ratios_and_costs():
     rows = analyse(SAMPLES, tokenizer="o200k_base", price_per_million=2.50)
-    assert len(rows) == len(SAMPLES) == 10
+    assert len(rows) == len(SAMPLES) == 14
     english = rows[0]
     assert english.code == "en"
     assert english.ratio_vs_english == pytest.approx(1.0)

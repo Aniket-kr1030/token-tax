@@ -36,9 +36,9 @@ CL100K_TOKENS = {
 }
 
 
-def test_sample_has_all_ten_languages():
+def test_sample_has_all_fourteen_languages():
     codes = [s["code"] for s in SAMPLES]
-    assert codes == ["en", "hi", "hi-Latn", "ta", "te", "bn", "or", "kn", "ml", "mr"]
+    assert codes == ["en", "hi", "hi-Latn", "ta", "te", "bn", "or", "kn", "ml", "mr", "pa", "gu", "ur", "as"]
     for sample in SAMPLES:
         assert sample["text"].strip()
         assert sample["language"] and sample["script"]
@@ -181,7 +181,8 @@ def test_chart_values_and_no_external_assets():
     rows = analyse(SAMPLES)
     html = render_chart(rows)
     assert "http://" not in html and "https://" not in html
-    assert "<script" not in html and "<link" not in html and "src=" not in html
+    # Inline sort/copy script is fine; nothing may load from outside.
+    assert "<link" not in html and "src=" not in html
     for row in rows:
         assert row.language in html
         assert "%d tokens" % row.tokens in html

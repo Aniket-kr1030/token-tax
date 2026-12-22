@@ -5,7 +5,10 @@ Source: the UDHR translations as collected by the Unicode UDHR project and
 Omniglot's Article 1 pages (omniglot.com/udhr). Wording follows those
 standard translations. Small orthographic variants exist between sources
 for Kannada and Malayalam; the forms here match the widely circulated
-Unicode UDHR texts. Romanised Hindi is a plain transliteration of the
+Unicode UDHR texts. Punjabi (Gurmukhi), Gujarati, Urdu and Assamese
+follow the Omniglot Article 1 sample texts; Gujarati spelling is
+normalised where the source image drops a conjunct stroke, and the
+Assamese text follows Omniglot as printed. Romanised Hindi is a plain transliteration of the
 Hindi text made for this project, since there is no official UDHR
 romanisation.
 """
@@ -116,6 +119,47 @@ SAMPLES = [
             "व समान अधिकार आहेत. त्यांना विचारशक्ती व सदसद्विवेकबुद्धी "
             "लाभलेली आहे व त्यांनी एकमेकांशी बंधुत्वाच्या भावनेने आचरण "
             "करावे."
+        ),
+    },
+    {
+        "code": "pa",
+        "language": "Punjabi",
+        "script": "Gurmukhi",
+        "text": (
+            "ਸਾਰਾ ਮਨੁੱਖੀ ਪਰਿਵਾਰ ਆਪਣੀ ਮਹਿਮਾ, ਸ਼ਾਨ ਅਤੇ ਹੱਕਾਂ ਦੇ ਪੱਖੋਂ ਜਨਮ ਤੋਂ ਹੀ "
+            "ਆਜ਼ਾਦ ਹੈ ਅਤੇ ਸੁਤੇ ਸਿੱਧ ਸਾਰੇ ਲੋਕ ਬਰਾਬਰ ਹਨ । ਉਨ੍ਹਾਂ ਸਭਨਾ ਨੂੰ ਤਰਕ "
+            "ਅਤੇ ਜ਼ਮੀਰ ਦੀ ਸੌਗਾਤ ਮਿਲੀ ਹੋਈ ਹੈ ਅਤੇ ਉਨ੍ਹਾਂ ਨੂੰ ਭਰਾਤਰੀਭਾਵ ਦੀ "
+            "ਭਾਵਨਾ ਰਖਦਿਆਂ ਆਪਸ ਵਿਚ ਵਿਚਰਣਾ ਚਾਹੀਦਾ ਹੈ ।"
+        ),
+    },
+    {
+        "code": "gu",
+        "language": "Gujarati",
+        "script": "Gujarati",
+        "text": (
+            "પ્રતિષ્ઠા અને અધિકારોની દૃષ્ટિએ સર્વ માનવો જન્મથી સ્વતંત્ર અને "
+            "સમાન હોય છે. તેમનામાં વિચારશક્તિ અને અંતઃકરણ હોય છે અને તેમણે "
+            "પરસ્પર બંધુત્વની ભાવનાથી વર્તવું જોઇએ."
+        ),
+    },
+    {
+        "code": "ur",
+        "language": "Urdu",
+        "script": "Nastaliq",
+        "text": (
+            "تمام انسان آزاد اور حقوق و عزت کے اعتبار سے برابر پیدا ہوۓ ہیں۔ "
+            "انہیں ضمیر اور عقل ودیعت ہوئی ہے۔ اسلیۓ انہیں ایک دوسرے کے ساتھ "
+            "بھائی چارے کا سلوک کرنا چاہیۓ۔"
+        ),
+    },
+    {
+        "code": "as",
+        "language": "Assamese",
+        "script": "Assamese",
+        "text": (
+            "জন্মগতভাৱে সকলো মানুহ মৰ্য্যদা আৰু অধিকাৰত সমান আৰু স্বতন্ত্ৰ। "
+            "তেওঁলোকৰ বিবেক আছে, বুদ্ধি আছে। তেওঁলোকে প্ৰত্যেকে প্ৰেত্যেকক "
+            "ভ্ৰাতৃভাৱে ব্যৱহাৰ কৰা উচিত।"
         ),
     },
 ]
