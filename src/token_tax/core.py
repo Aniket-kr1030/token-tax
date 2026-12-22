@@ -9,6 +9,8 @@ with register_tokenizer(); see README.
 
 from dataclasses import dataclass
 
+import math
+
 import tiktoken
 
 _ENCODINGS = {}
@@ -18,7 +20,9 @@ def _tiktoken_counter(name):
     def count(text):
         if name not in _ENCODINGS:
             _ENCODINGS[name] = tiktoken.get_encoding(name)
-        return len(_ENCODINGS[name].encode(text))
+        # Count special-token spellings as ordinary text: user input
+        # like "<|endoftext|>" should be measured, not crash.
+        return len(_ENCODINGS[name].encode(text, disallowed_special=()))
 
     return count
 
@@ -66,10 +70,13 @@ def analyse(samples, tokenizer="o200k_base", price_per_million=2.50):
     the English sample's tokens. Cost is an estimate at the given
     price per 1M tokens for this one sample text.
     """
+    _check_price(price_per_million)
     english = next((s for s in samples if s["code"] == "en"), None)
     if english is None:
         raise ValueError("samples must include English (code 'en') as the base")
     base_tokens = count_tokens(english["text"], tokenizer)
+    if base_tokens == 0:
+        raise ValueError("English base sample must not be empty")
     rows = []
     for sample in samples:
         tokens = count_tokens(sample["text"], tokenizer)
@@ -82,12 +89,20 @@ def analyse(samples, tokenizer="o200k_base", price_per_million=2.50):
                 words=words,
                 tokens=tokens,
                 tokens_per_word=tokens / words if words else 0.0,
-                ratio_vs_english=tokens / base_tokens if base_tokens else 0.0,
+                ratio_vs_english=tokens / base_tokens,
                 cost_usd=tokens * price_per_million / 1_000_000,
             )
         )
     return rows
 
 
+def _check_price(price_per_million):
+    if not math.isfinite(price_per_million) or price_per_million < 0:
+        raise ValueError(
+            "price per 1M tokens must be a finite number, zero or more"
+        )
+
+
 def estimate_cost(tokens, price_per_million):
+    _check_price(price_per_million)
     return tokens * price_per_million / 1_000_000

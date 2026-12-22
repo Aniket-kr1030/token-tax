@@ -5,6 +5,8 @@ import html
 
 
 def render_chart(rows, tokenizer="o200k_base", price_per_million=2.50):
+    if not rows:
+        raise ValueError("cannot render a chart with no rows")
     ordered = sorted(rows, key=lambda r: r.tokens)
     max_tokens = max(r.tokens for r in ordered) or 1
     bars = []

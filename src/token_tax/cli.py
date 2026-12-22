@@ -9,6 +9,7 @@ Examples:
 """
 
 import argparse
+import math
 import sys
 
 from .chart import render_chart
@@ -47,10 +48,18 @@ def cmd_sample(args):
     print("Same meaning, ten languages.")
     print(SAMPLE_SOURCE)
     print()
+    if args.chart:
+        try:
+            with open(args.chart, "w", encoding="utf-8") as fh:
+                fh.write(render_chart(rows, args.tokenizer, args.price))
+        except OSError as exc:
+            print(
+                "Could not write chart to %s: %s" % (args.chart, exc.strerror or exc),
+                file=sys.stderr,
+            )
+            return 2
     _print_table(rows, args.tokenizer, args.price)
     if args.chart:
-        with open(args.chart, "w", encoding="utf-8") as fh:
-            fh.write(render_chart(rows, args.tokenizer, args.price))
         print("\nChart written to %s" % args.chart)
     return 0
 
@@ -60,7 +69,7 @@ def cmd_count(args):
         text = sys.stdin.read().strip()
     else:
         text = args.text
-    if not text:
+    if not text.strip():
         print("No text given.", file=sys.stderr)
         return 2
     tokens = count_tokens(text, args.tokenizer)
@@ -77,6 +86,18 @@ def cmd_count(args):
         % (args.price, estimate_cost(tokens, args.price))
     )
     return 0
+
+
+def _price(value):
+    try:
+        price = float(value)
+    except ValueError:
+        raise argparse.ArgumentTypeError("price must be a number")
+    if not math.isfinite(price) or price < 0:
+        raise argparse.ArgumentTypeError(
+            "price must be a finite number, zero or more"
+        )
+    return price
 
 
 def build_parser():
@@ -96,7 +117,7 @@ def build_parser():
         )
         p.add_argument(
             "--price",
-            type=float,
+            type=_price,
             default=2.50,
             help="price in USD per 1M tokens for cost estimates "
             "(default: 2.50)",
