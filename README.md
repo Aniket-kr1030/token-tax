@@ -62,6 +62,47 @@ variants exist between sources for Kannada and Malayalam. Gujarati
 spelling is normalised where the source drops a conjunct stroke, and
 the Assamese text follows Omniglot as printed.
 
+## Two articles, not one sentence
+
+One short paragraph is a small sample, so v0.3.0 adds UDHR Article 2 as
+a second parallel text and reports per-article and aggregate ratios.
+Run `token-tax benchmark`. Aggregate sums tokens over the articles
+present, against English over the same articles, o200k_base:
+
+| Language | Article 1 tokens | Article 1 | Article 2 tokens | Article 2 | Aggregate tokens | Aggregate |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| English | 33 | 1.00x | 102 | 1.00x | 135 | 1.00x |
+| Urdu | 51 | 1.55x | 150 | 1.47x | 201 | 1.49x |
+| Hindi | 54 | 1.64x | 149 | 1.46x | 203 | 1.50x |
+| Malayalam | 73 | 2.21x | 134 | 1.31x | 207 | 1.53x |
+| Bengali | 56 | 1.70x | 160 | 1.57x | 216 | 1.60x |
+| Gujarati | 59 | 1.79x | 170 | 1.67x | 229 | 1.70x |
+| Assamese | 58 | 1.76x | 189 | 1.85x | 247 | 1.83x |
+| Kannada | 57 | 1.73x | 193 | 1.89x | 250 | 1.85x |
+| Marathi | 64 | 1.94x | 188 | 1.84x | 252 | 1.87x |
+| Hindi (romanised) | 65 | 1.97x | n/a | n/a | 65 | 1.97x |
+| Tamil | 76 | 2.30x | 195 | 1.91x | 271 | 2.01x |
+| Telugu | 75 | 2.27x | 243 | 2.38x | 318 | 2.36x |
+| Punjabi | 102 | 3.09x | 289 | 2.83x | 391 | 2.90x |
+| Odia | 168 | 5.09x | n/a | n/a | 168 | 5.09x |
+
+The tax holds on the longer text. Punjabi is 2.90x over two articles,
+Telugu 2.36x, Tamil 2.01x. Hindi and Urdu sit near 1.5x.
+
+Honest gaps: Odia and romanised Hindi have no parallel Article 2 text
+in the source, so their aggregate is Article 1 alone, labelled n/a
+above. The Malayalam Article 2 is marked unaligned in the source and
+is a shorter rendering, which flatters its aggregate. Article 2 texts
+come from the CommonGlot UDHR+ collection
+(github.com/CommonGlot/udhr), which republishes the Unicode UDHR
+collection checked against OHCHR PDFs.
+
+There is also a static web demo in `docs/index.html`: pick a tokenizer
+and a language, see the bars and a context-window estimate. It is a
+single file with no external assets, works offline, and is ready for
+GitHub Pages at https://aniket-kr1030.github.io/token-tax/ once Pages
+is enabled for the repo.
+
 ## Why this matters
 
 Take the Odia ratio at face value. Content that costs 1M tokens in
@@ -90,6 +131,9 @@ echo "your text" | token-tax count -
 token-tax count "your text" --json
 token-tax compare "आपका पाठ यहाँ"
 token-tax compare --sample
+token-tax benchmark
+token-tax files notes.md docs/
+token-tax budget --language Odia --context 128000
 ```
 
 `sample` prints tokens, tokens per word, the ratio against English, and
@@ -100,6 +144,12 @@ button for the Markdown table. It has no external assets. `--json` and
 `--csv` print machine-readable output for scripts and spreadsheets.
 `compare` counts the same text with every tokenizer side by side, and
 `compare --sample` does that for all fourteen sample languages.
+`benchmark` reports UDHR Articles 1 and 2 per article and aggregate.
+`files` counts text files and directories recursively, with per-file
+rows, totals, an `--ext` filter, and non-UTF-8 files reported as
+skipped. `budget` estimates how much text fits a context window in a
+language versus English, from the measured benchmark ratio. It is an
+estimate, and it says so.
 
 ## How it works
 
@@ -163,7 +213,7 @@ counter function. See Contributing.
 
 - A tokenizer count is not model quality. Fewer tokens does not mean
   better answers, and more tokens does not mean worse ones.
-- One short formal text is a small sample. Ratios move with domain,
+- Two formal articles are still a small sample. Ratios move with domain,
   spelling, and how much English is mixed in. Run your own text with
   `token-tax count`.
 - Translations are never perfectly equal in length. The UDHR text keeps
@@ -174,16 +224,18 @@ counter function. See Contributing.
 
 - More open and Indic-first tokenizers compared out of the box.
 - More languages with cited parallel text, including romanised variants.
-- A larger parallel corpus option, so ratios rest on more than one
-  paragraph.
+- A larger parallel corpus option, and an Article 2 text for Odia
+  from a cited source.
 - Per-script breakdown of where tokens get spent.
 
 ## Contributing
 
-Useful contributions: more languages with a cited parallel text, more
-tokenizers (especially open and Indic-first ones), and corrections to the
-sample translations with a source. Keep counts reproducible: if a number
-is in the README, a command here should produce it.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Short version: more languages
+with a cited parallel text, more tokenizers (especially open and
+Indic-first ones), and corrections to the sample translations with a
+source. Keep counts reproducible: if a number is in the README, a
+command here should produce it. Changes are logged in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## License
 

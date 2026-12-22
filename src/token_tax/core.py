@@ -142,3 +142,137 @@ def compare_tokenizers(text, tokenizers=None):
         {"tokenizer": name, "tokens": count_tokens(text, name)}
         for name in names
     ]
+
+
+def benchmark(sample_sets, tokenizer="o200k_base", price_per_million=2.50):
+    """Analyse several parallel sample sets and aggregate the ratios.
+
+    sample_sets: dict of set name -> list of sample dicts, each set
+    including English (code 'en'). Returns a list of dicts, one per
+    language seen in any set, with per-set tokens and ratio (None where
+    the language is missing from a set), plus aggregate tokens and
+    ratio summed over the sets where the language appears. The
+    aggregate English base is summed over those same sets, so a
+    language missing from one set is never compared against a base
+    that includes it.
+    """
+    if not sample_sets:
+        raise ValueError("benchmark needs at least one sample set")
+    per_set = {}
+    languages = {}
+    for name, samples in sample_sets.items():
+        rows = analyse(samples, tokenizer=tokenizer,
+                       price_per_million=price_per_million)
+        per_set[name] = {row.code: row for row in rows}
+        for row in rows:
+            languages.setdefault(row.code, row)
+    results = []
+    for code, first in languages.items():
+        sets = {}
+        total_tokens = 0
+        base_tokens = 0
+        for name in sample_sets:
+            row = per_set[name].get(code)
+            if row is None:
+                sets[name] = None
+                continue
+            sets[name] = {"tokens": row.tokens, "words": row.words,
+                          "ratio_vs_english": row.ratio_vs_english}
+            total_tokens += row.tokens
+            base_tokens += per_set[name]["en"].tokens
+        results.append({
+            "language": first.language,
+            "code": code,
+            "script": first.script,
+            "sets": sets,
+            "aggregate_tokens": total_tokens,
+            "aggregate_english_tokens": base_tokens,
+            "aggregate_ratio_vs_english": total_tokens / base_tokens,
+            "sets_present": sum(1 for v in sets.values() if v is not None),
+        })
+    return results
+
+
+def count_text_file(path, tokenizer="o200k_base", price_per_million=2.50):
+    """Count tokens in one UTF-8 text file. Raises OSError on read
+    problems and UnicodeDecodeError on non-UTF-8 content."""
+    _check_price(price_per_million)
+    with open(path, "r", encoding="utf-8") as fh:
+        text = fh.read()
+    tokens = count_tokens(text, tokenizer)
+    words = word_count(text)
+    return {
+        "path": str(path),
+        "characters": len(text),
+        "words": words,
+        "tokens": tokens,
+        "tokens_per_word": tokens / words if words else 0.0,
+        "estimated_cost_usd": estimate_cost(tokens, price_per_million),
+    }
+
+
+def count_directory(path, tokenizer="o200k_base", price_per_million=2.50,
+                    extensions=None):
+    """Count tokens for every text file under a directory, recursively.
+
+    extensions: optional iterable like [".md", ".txt"] to filter by
+    suffix. Files that are not valid UTF-8 are reported in "skipped"
+    with the reason, never silently dropped. Returns a dict with
+    per-file rows, totals, and skipped files.
+    """
+    import os
+
+    if not os.path.isdir(path):
+        raise ValueError("not a directory: %s" % path)
+    wanted = None
+    if extensions:
+        wanted = {e.lower() if e.startswith(".") else "." + e.lower()
+                  for e in extensions}
+    files = []
+    skipped = []
+    for root, dirs, names in os.walk(path):
+        dirs.sort()
+        for name in sorted(names):
+            full = os.path.join(root, name)
+            if wanted and os.path.splitext(name)[1].lower() not in wanted:
+                continue
+            try:
+                files.append(count_text_file(full, tokenizer,
+                                             price_per_million))
+            except (OSError, UnicodeDecodeError) as exc:
+                skipped.append({"path": full, "reason": str(exc)})
+    return {
+        "directory": str(path),
+        "files": files,
+        "skipped": skipped,
+        "total_files": len(files),
+        "total_words": sum(f["words"] for f in files),
+        "total_tokens": sum(f["tokens"] for f in files),
+        "total_estimated_cost_usd": sum(
+            f["estimated_cost_usd"] for f in files),
+    }
+
+
+def budget(context_tokens, ratio_vs_english, english_words_per_token=0.91):
+    """Estimate how much text fits in a context window at a given
+    token-tax ratio. This is an estimate from a measured ratio, not a
+    measurement of your text.
+
+    english_words_per_token defaults to the Article 1 sample value
+    (30 words / 33 tokens). Returns equivalent English tokens, and
+    approximate word counts for English and for the taxed language.
+    """
+    if not math.isfinite(context_tokens) or context_tokens <= 0:
+        raise ValueError("context window must be a positive number")
+    if not math.isfinite(ratio_vs_english) or ratio_vs_english <= 0:
+        raise ValueError("ratio must be a positive number")
+    english_equivalent = context_tokens / ratio_vs_english
+    return {
+        "context_tokens": context_tokens,
+        "ratio_vs_english": ratio_vs_english,
+        "english_equivalent_tokens": english_equivalent,
+        "approx_english_words": context_tokens * english_words_per_token,
+        "approx_language_words": english_equivalent
+        * english_words_per_token,
+        "share_of_english_room": 1.0 / ratio_vs_english,
+    }

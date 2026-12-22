@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>token-tax: the Indic token tax, measured</title>
+<style>
+  body { margin: 0; background: #0f1115; color: #f2f4f8;
+         font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .card { max-width: 920px; margin: 32px auto; padding: 36px 40px;
+          background: #171a21; border-radius: 16px; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  .sub { color: #a7b0c0; font-size: 15px; line-height: 1.55; }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; margin: 20px 0; }
+  select { background: #232833; color: #f2f4f8; border: 1px solid #333b4d;
+           border-radius: 8px; padding: 8px 12px; font-size: 14px; }
+  .row { display: flex; align-items: center; gap: 14px; margin: 9px 0;
+         opacity: .45; }
+  .row.on { opacity: 1; }
+  .label { width: 175px; text-align: right; font-size: 15px; }
+  .track { flex: 1; background: #232833; border-radius: 6px; height: 26px; }
+  .bar { height: 26px; border-radius: 6px; background: #f59e0b;
+         transition: width .35s ease; }
+  .bar.english { background: #38bdf8; }
+  .value { width: 170px; font-size: 14px; color: #cfd6e4;
+           font-variant-numeric: tabular-nums; }
+  .headline { font-size: 19px; margin: 18px 0 4px; }
+  .headline b { color: #f59e0b; }
+  .foot { color: #7c8698; font-size: 13px; margin-top: 26px; line-height: 1.65; }
+  a { color: #38bdf8; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>The Indic token tax</h1>
+  <p class="sub">Same meaning, fourteen languages. UDHR Articles 1 and 2
+  counted with real tokenizers. Pick a tokenizer, then your language.
+  Odia and romanised Hindi have Article 1 only in the source text, so
+  their aggregate is Article 1 alone.</p>
+  <div class="controls">
+    <label>Tokenizer <select id="tokenizer"></select></label>
+    <label>Language <select id="language"></select></label>
+    <label>Context window
+      <select id="context">
+        <option value="32000">32k</option>
+        <option value="128000" selected>128k</option>
+        <option value="200000">200k</option>
+        <option value="1000000">1M</option>
+      </select>
+    </label>
+  </div>
+  <p class="headline" id="headline"></p>
+  <p class="sub" id="budget"></p>
+  <div id="rows"></div>
+  <p class="foot">Day 1 of bullying GPUs into doing useful work. Counts
+  measured with <a href="https://github.com/Aniket-kr1030/token-tax">token-tax</a>,
+  open source. Tokenizer counts are not model quality. Budget figures are
+  estimates from the measured ratio.</p>
+</div>
+<script>
+var DATA = {"o200k_base": [{"language": "English", "code": "en", "script": "Latin", "sets": {"article1": {"tokens": 33, "words": 30, "ratio_vs_english": 1.0}, "article2": {"tokens": 102, "words": 78, "ratio_vs_english": 1.0}}, "aggregate_tokens": 135, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 1.0, "sets_present": 2}, {"language": "Hindi", "code": "hi", "script": "Devanagari", "sets": {"article1": {"tokens": 54, "words": 33, "ratio_vs_english": 1.6363636363636365}, "article2": {"tokens": 149, "words": 97, "ratio_vs_english": 1.4607843137254901}}, "aggregate_tokens": 203, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 1.5037037037037038, "sets_present": 2}, {"language": "Hindi (romanised)", "code": "hi-Latn", "script": "Latin", "sets": {"article1": {"tokens": 65, "words": 33, "ratio_vs_english": 1.9696969696969697}, "article2": null}, "aggregate_tokens": 65, "aggregate_english_tokens": 33, "aggregate_ratio_vs_english": 1.9696969696969697, "sets_present": 1}, {"language": "Tamil", "code": "ta", "script": "Tamil", "sets": {"article1": {"tokens": 76, "words": 21, "ratio_vs_english": 2.303030303030303}, "article2": {"tokens": 195, "words": 62, "ratio_vs_english": 1.911764705882353}}, "aggregate_tokens": 271, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 2.0074074074074075, "sets_present": 2}, {"language": "Telugu", "code": "te", "script": "Telugu", "sets": {"article1": {"tokens": 75, "words": 13, "ratio_vs_english": 2.272727272727273}, "article2": {"tokens": 243, "words": 54, "ratio_vs_english": 2.3823529411764706}}, "aggregate_tokens": 318, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 2.3555555555555556, "sets_present": 2}, {"language": "Bengali", "code": "bn", "script": "Bengali", "sets": {"article1": {"tokens": 56, "words": 26, "ratio_vs_english": 1.696969696969697}, "article2": {"tokens": 160, "words": 63, "ratio_vs_english": 1.5686274509803921}}, "aggregate_tokens": 216, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 1.6, "sets_present": 2}, {"language": "Odia", "code": "or", "script": "Odia", "sets": {"article1": {"tokens": 168, "words": 26, "ratio_vs_english": 5.090909090909091}, "article2": null}, "aggregate_tokens": 168, "aggregate_english_tokens": 33, "aggregate_ratio_vs_english": 5.090909090909091, "sets_present": 1}, {"language": "Kannada", "code": "kn", "script": "Kannada", "sets": {"article1": {"tokens": 57, "words": 18, "ratio_vs_english": 1.7272727272727273}, "article2": {"tokens": 193, "words": 57, "ratio_vs_english": 1.892156862745098}}, "aggregate_tokens": 250, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 1.8518518518518519, "sets_present": 2}, {"language": "Malayalam", "code": "ml", "script": "Malayalam", "sets": {"article1": {"tokens": 73, "words": 12, "ratio_vs_english": 2.212121212121212}, "article2": {"tokens": 134, "words": 35, "ratio_vs_english": 1.3137254901960784}}, "aggregate_tokens": 207, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 1.5333333333333334, "sets_present": 2}, {"language": "Marathi", "code": "mr", "script": "Devanagari", "sets": {"article1": {"tokens": 64, "words": 26, "ratio_vs_english": 1.9393939393939394}, "article2": {"tokens": 188, "words": 85, "ratio_vs_english": 1.8431372549019607}}, "aggregate_tokens": 252, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 1.8666666666666667, "sets_present": 2}, {"language": "Punjabi", "code": "pa", "script": "Gurmukhi", "sets": {"article1": {"tokens": 102, "words": 47, "ratio_vs_english": 3.090909090909091}, "article2": {"tokens": 289, "words": 130, "ratio_vs_english": 2.8333333333333335}}, "aggregate_tokens": 391, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 2.8962962962962964, "sets_present": 2}, {"language": "Gujarati", "code": "gu", "script": "Gujarati", "sets": {"article1": {"tokens": 59, "words": 25, "ratio_vs_english": 1.7878787878787878}, "article2": {"tokens": 170, "words": 74, "ratio_vs_english": 1.6666666666666667}}, "aggregate_tokens": 229, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 1.6962962962962962, "sets_present": 2}, {"language": "Urdu", "code": "ur", "script": "Nastaliq", "sets": {"article1": {"tokens": 51, "words": 33, "ratio_vs_english": 1.5454545454545454}, "article2": {"tokens": 150, "words": 110, "ratio_vs_english": 1.4705882352941178}}, "aggregate_tokens": 201, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 1.488888888888889, "sets_present": 2}, {"language": "Assamese", "code": "as", "script": "Assamese", "sets": {"article1": {"tokens": 58, "words": 21, "ratio_vs_english": 1.7575757575757576}, "article2": {"tokens": 189, "words": 79, "ratio_vs_english": 1.8529411764705883}}, "aggregate_tokens": 247, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 1.8296296296296297, "sets_present": 2}], "cl100k_base": [{"language": "English", "code": "en", "script": "Latin", "sets": {"article1": {"tokens": 33, "words": 30, "ratio_vs_english": 1.0}, "article2": {"tokens": 102, "words": 78, "ratio_vs_english": 1.0}}, "aggregate_tokens": 135, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 1.0, "sets_present": 2}, {"language": "Hindi", "code": "hi", "script": "Devanagari", "sets": {"article1": {"tokens": 180, "words": 33, "ratio_vs_english": 5.454545454545454}, "article2": {"tokens": 487, "words": 97, "ratio_vs_english": 4.7745098039215685}}, "aggregate_tokens": 667, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 4.940740740740741, "sets_present": 2}, {"language": "Hindi (romanised)", "code": "hi-Latn", "script": "Latin", "sets": {"article1": {"tokens": 69, "words": 33, "ratio_vs_english": 2.090909090909091}, "article2": null}, "aggregate_tokens": 69, "aggregate_english_tokens": 33, "aggregate_ratio_vs_english": 2.090909090909091, "sets_present": 1}, {"language": "Tamil", "code": "ta", "script": "Tamil", "sets": {"article1": {"tokens": 330, "words": 21, "ratio_vs_english": 10.0}, "article2": {"tokens": 785, "words": 62, "ratio_vs_english": 7.696078431372549}}, "aggregate_tokens": 1115, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 8.25925925925926, "sets_present": 2}, {"language": "Telugu", "code": "te", "script": "Telugu", "sets": {"article1": {"tokens": 280, "words": 13, "ratio_vs_english": 8.484848484848484}, "article2": {"tokens": 960, "words": 54, "ratio_vs_english": 9.411764705882353}}, "aggregate_tokens": 1240, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 9.185185185185185, "sets_present": 2}, {"language": "Bengali", "code": "bn", "script": "Bengali", "sets": {"article1": {"tokens": 213, "words": 26, "ratio_vs_english": 6.454545454545454}, "article2": {"tokens": 537, "words": 63, "ratio_vs_english": 5.264705882352941}}, "aggregate_tokens": 750, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 5.555555555555555, "sets_present": 2}, {"language": "Odia", "code": "or", "script": "Odia", "sets": {"article1": {"tokens": 425, "words": 26, "ratio_vs_english": 12.878787878787879}, "article2": null}, "aggregate_tokens": 425, "aggregate_english_tokens": 33, "aggregate_ratio_vs_english": 12.878787878787879, "sets_present": 1}, {"language": "Kannada", "code": "kn", "script": "Kannada", "sets": {"article1": {"tokens": 289, "words": 18, "ratio_vs_english": 8.757575757575758}, "article2": {"tokens": 879, "words": 57, "ratio_vs_english": 8.617647058823529}}, "aggregate_tokens": 1168, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 8.651851851851852, "sets_present": 2}, {"language": "Malayalam", "code": "ml", "script": "Malayalam", "sets": {"article1": {"tokens": 322, "words": 12, "ratio_vs_english": 9.757575757575758}, "article2": {"tokens": 631, "words": 35, "ratio_vs_english": 6.186274509803922}}, "aggregate_tokens": 953, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 7.059259259259259, "sets_present": 2}, {"language": "Marathi", "code": "mr", "script": "Devanagari", "sets": {"article1": {"tokens": 192, "words": 26, "ratio_vs_english": 5.818181818181818}, "article2": {"tokens": 601, "words": 85, "ratio_vs_english": 5.892156862745098}}, "aggregate_tokens": 793, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 5.874074074074074, "sets_present": 2}, {"language": "Punjabi", "code": "pa", "script": "Gurmukhi", "sets": {"article1": {"tokens": 358, "words": 47, "ratio_vs_english": 10.848484848484848}, "article2": {"tokens": 935, "words": 130, "ratio_vs_english": 9.166666666666666}}, "aggregate_tokens": 1293, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 9.577777777777778, "sets_present": 2}, {"language": "Gujarati", "code": "gu", "script": "Gujarati", "sets": {"article1": {"tokens": 276, "words": 25, "ratio_vs_english": 8.363636363636363}, "article2": {"tokens": 786, "words": 74, "ratio_vs_english": 7.705882352941177}}, "aggregate_tokens": 1062, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 7.866666666666666, "sets_present": 2}, {"language": "Urdu", "code": "ur", "script": "Nastaliq", "sets": {"article1": {"tokens": 150, "words": 33, "ratio_vs_english": 4.545454545454546}, "article2": {"tokens": 421, "words": 110, "ratio_vs_english": 4.127450980392157}}, "aggregate_tokens": 571, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 4.229629629629629, "sets_present": 2}, {"language": "Assamese", "code": "as", "script": "Assamese", "sets": {"article1": {"tokens": 210, "words": 21, "ratio_vs_english": 6.363636363636363}, "article2": {"tokens": 637, "words": 79, "ratio_vs_english": 6.245098039215686}}, "aggregate_tokens": 847, "aggregate_english_tokens": 135, "aggregate_ratio_vs_english": 6.274074074074074, "sets_present": 2}]};
+var tokSel = document.getElementById("tokenizer");
+var langSel = document.getElementById("language");
+var ctxSel = document.getElementById("context");
+Object.keys(DATA).forEach(function (name) {
+  var o = document.createElement("option");
+  o.value = name; o.textContent = name; tokSel.appendChild(o);
+});
+function languages() {
+  return DATA[tokSel.value].slice().sort(function (a, b) {
+    return a.aggregate_ratio_vs_english - b.aggregate_ratio_vs_english;
+  });
+}
+function fillLanguages(keep) {
+  langSel.innerHTML = "";
+  languages().forEach(function (r) {
+    var o = document.createElement("option");
+    o.value = r.code; o.textContent = r.language; langSel.appendChild(o);
+  });
+  langSel.value = keep && DATA[tokSel.value].some(function (r) {
+    return r.code === keep;
+  }) ? keep : "or";
+}
+function render() {
+  var rows = languages();
+  var max = Math.max.apply(null, rows.map(function (r) {
+    return r.aggregate_ratio_vs_english;
+  }));
+  var picked = rows.filter(function (r) {
+    return r.code === langSel.value;
+  })[0];
+  document.getElementById("headline").innerHTML =
+    picked.language + " pays <b>" +
+    picked.aggregate_ratio_vs_english.toFixed(2) +
+    "x</b> the English token count on " + tokSel.value + ".";
+  var ctx = +ctxSel.value;
+  var englishWords = Math.round(ctx * 30 / 33);
+  var langWords = Math.round(englishWords /
+    picked.aggregate_ratio_vs_english);
+  document.getElementById("budget").textContent =
+    "Estimate: a " + ctx.toLocaleString() + " token window holds about " +
+    englishWords.toLocaleString() + " English words, or about " +
+    langWords.toLocaleString() + " " + picked.language + " words.";
+  var box = document.getElementById("rows");
+  box.innerHTML = "";
+  rows.forEach(function (r) {
+    var div = document.createElement("div");
+    div.className = "row" + (r.code === picked.code ||
+      r.code === "en" ? " on" : "");
+    var width = Math.max(2, 100 * r.aggregate_ratio_vs_english / max);
+    div.innerHTML = '<div class="label"></div>' +
+      '<div class="track"><div class="bar' +
+      (r.code === "en" ? " english" : "") +
+      '" style="width:' + width + '%"></div></div>' +
+      '<div class="value">' + r.aggregate_tokens + " tokens \u00b7 " +
+      r.aggregate_ratio_vs_english.toFixed(2) + "x</div>";
+    div.querySelector(".label").textContent = r.language;
+    box.appendChild(div);
+  });
+}
+tokSel.onchange = function () { fillLanguages(langSel.value); render(); };
+langSel.onchange = render;
+ctxSel.onchange = render;
+fillLanguages("or");
+render();
+</script>
+</body>
+</html>

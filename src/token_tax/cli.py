@@ -11,6 +11,9 @@ Examples:
   token-tax count "your text" --json
   token-tax compare "your text here"
   token-tax compare --sample
+  token-tax benchmark
+  token-tax files notes.md docs/
+  token-tax budget --language Odia --context 128000
 """
 
 import argparse
@@ -25,13 +28,17 @@ from .chart import render_chart
 from .core import (
     TOKENIZERS,
     analyse,
+    benchmark,
+    budget,
     compare_tokenizers,
+    count_directory,
+    count_text_file,
     count_tokens,
     estimate_cost,
     register_hf_tokenizer,
     word_count,
 )
-from .samples import SAMPLES, SAMPLE_SOURCE
+from .samples import ARTICLE2_SOURCE, SAMPLES, SAMPLE_SETS, SAMPLE_SOURCE
 
 ROW_FIELDS = [
     "language", "code", "script", "words", "tokens",
@@ -194,6 +201,164 @@ def cmd_compare(args):
     return 0
 
 
+def cmd_benchmark(args):
+    results = benchmark(SAMPLE_SETS, tokenizer=args.tokenizer,
+                        price_per_million=args.price)
+    if args.json:
+        print(json.dumps(
+            {"tokenizer": args.tokenizer,
+             "price_per_million_usd": args.price,
+             "sources": {"article1": SAMPLE_SOURCE,
+                         "article2": ARTICLE2_SOURCE},
+             "rows": results},
+            ensure_ascii=False, indent=2))
+        return 0
+    if args.csv:
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["language", "code", "script", "article1_tokens",
+                         "article1_ratio", "article2_tokens",
+                         "article2_ratio", "aggregate_tokens",
+                         "aggregate_ratio", "sets_present"])
+        for r in results:
+            a1, a2 = r["sets"].get("article1"), r["sets"].get("article2")
+            writer.writerow([
+                r["language"], r["code"], r["script"],
+                a1["tokens"] if a1 else "", 
+                ("%.4f" % a1["ratio_vs_english"]) if a1 else "",
+                a2["tokens"] if a2 else "",
+                ("%.4f" % a2["ratio_vs_english"]) if a2 else "",
+                r["aggregate_tokens"],
+                "%.4f" % r["aggregate_ratio_vs_english"],
+                r["sets_present"]])
+        print(buf.getvalue().rstrip("\n"))
+        return 0
+    print("UDHR Articles 1 and 2, same meaning in every row.")
+    print("Odia and romanised Hindi have Article 1 only in the source,")
+    print("so their aggregate is Article 1 alone. Malayalam Article 2 is")
+    print("marked unaligned in the source. See README for sources.")
+    print()
+    print("%-20s %14s %14s %14s" % ("Language", "Article 1", "Article 2",
+                                    "Aggregate"))
+    print("-" * 66)
+    for r in sorted(results, key=lambda r: r["aggregate_ratio_vs_english"]):
+        cells = []
+        for name in ("article1", "article2"):
+            cell = r["sets"].get(name)
+            cells.append("%d (%.2fx)" % (cell["tokens"],
+                                         cell["ratio_vs_english"])
+                         if cell else "n/a")
+        print("%-20s %14s %14s %14s" % (
+            r["language"], cells[0], cells[1],
+            "%d (%.2fx)" % (r["aggregate_tokens"],
+                            r["aggregate_ratio_vs_english"])))
+    print("\nTokenizer: %s. Aggregate ratio sums tokens over the "
+          "articles present, against English over the same articles."
+          % args.tokenizer)
+    return 0
+
+
+def cmd_files(args):
+    import os
+
+    rows = []
+    skipped = []
+    for target in args.paths:
+        try:
+            if os.path.isdir(target):
+                result = count_directory(target, args.tokenizer, args.price,
+                                         extensions=args.ext)
+                rows.extend(result["files"])
+                skipped.extend(result["skipped"])
+            elif os.path.isfile(target):
+                rows.append(count_text_file(target, args.tokenizer,
+                                            args.price))
+            else:
+                print("No such file or directory: %s" % target,
+                      file=sys.stderr)
+                return 2
+        except (OSError, UnicodeDecodeError, ValueError) as exc:
+            print("Could not count %s: %s" % (target, exc), file=sys.stderr)
+            return 2
+    totals = {
+        "total_files": len(rows),
+        "total_words": sum(r["words"] for r in rows),
+        "total_tokens": sum(r["tokens"] for r in rows),
+        "total_estimated_cost_usd": sum(r["estimated_cost_usd"]
+                                        for r in rows),
+    }
+    if args.json:
+        print(json.dumps(
+            {"tokenizer": args.tokenizer,
+             "price_per_million_usd": args.price,
+             "files": rows, "skipped": skipped, **totals},
+            ensure_ascii=False, indent=2))
+        return 0
+    if args.csv:
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow(["path", "characters", "words", "tokens",
+                         "tokens_per_word", "estimated_cost_usd"])
+        for r in rows:
+            writer.writerow([r["path"], r["characters"], r["words"],
+                             r["tokens"], "%.4f" % r["tokens_per_word"],
+                             "%.6f" % r["estimated_cost_usd"]])
+        print(buf.getvalue().rstrip("\n"))
+        return 0
+    for r in rows:
+        print("%8d tokens  %8d words  %s"
+              % (r["tokens"], r["words"], r["path"]))
+    for item in skipped:
+        print("skipped (not UTF-8 text): %s" % item["path"],
+              file=sys.stderr)
+    print("-" * 60)
+    print("%d files, %d words, %d tokens. Estimated cost at $%.2f "
+          "per 1M tokens: $%.6f"
+          % (totals["total_files"], totals["total_words"],
+             totals["total_tokens"], args.price,
+             totals["total_estimated_cost_usd"]))
+    return 0
+
+
+def cmd_budget(args):
+    results = benchmark(SAMPLE_SETS, tokenizer=args.tokenizer,
+                        price_per_million=args.price)
+    match = next((r for r in results
+                  if r["language"].lower() == args.language.lower()
+                  or r["code"].lower() == args.language.lower()), None)
+    if match is None:
+        print("Unknown language %r. Available: %s"
+              % (args.language,
+                 ", ".join(r["language"] for r in results)),
+              file=sys.stderr)
+        return 2
+    ratio = match["aggregate_ratio_vs_english"]
+    result = budget(args.context, ratio)
+    result.update({"language": match["language"], "code": match["code"],
+                   "tokenizer": args.tokenizer,
+                   "based_on_sets": match["sets_present"],
+                   "estimate": True})
+    if args.json:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
+    print("Estimate only, from the measured UDHR benchmark ratio.")
+    print("Language: %s (%.2fx English on %s, %d article%s)"
+          % (match["language"], ratio, args.tokenizer,
+             match["sets_present"],
+             "" if match["sets_present"] == 1 else "s"))
+    print("Context window: %d tokens" % args.context)
+    print("English text that fits: about %s words"
+          % format(round(result["approx_english_words"]), ","))
+    print("%s text that fits: about %s words"
+          % (match["language"],
+             format(round(result["approx_language_words"]), ",")))
+    print("That is about %.0f%% of the English room, or %s "
+          "English-equivalent tokens."
+          % (100 * result["share_of_english_room"],
+             format(round(result["english_equivalent_tokens"]), ",")))
+    return 0
+
+
 def _price(value):
     try:
         price = float(value)
@@ -259,6 +424,37 @@ def build_parser():
                          help="also register a Hugging Face tokenizer")
     formats(compare)
     compare.set_defaults(func=cmd_compare)
+
+    bench = sub.add_parser(
+        "benchmark",
+        help="UDHR Articles 1 and 2 ratios, per article and aggregate")
+    common(bench)
+    formats(bench)
+    bench.set_defaults(func=cmd_benchmark)
+
+    files = sub.add_parser(
+        "files", help="count tokens in text files and directories")
+    files.add_argument("paths", nargs="+",
+                       help="files and/or directories to count")
+    files.add_argument("--ext", action="append", default=None,
+                       metavar="EXT",
+                       help="only count files with this extension in "
+                       "directories, repeatable, e.g. --ext .md")
+    common(files)
+    formats(files)
+    files.set_defaults(func=cmd_files)
+
+    bud = sub.add_parser(
+        "budget",
+        help="estimate how much text fits a context window by language")
+    bud.add_argument("--language", required=True,
+                     help="language name or code, e.g. Odia or or")
+    bud.add_argument("--context", type=int, default=128000,
+                     help="context window in tokens (default: 128000)")
+    common(bud)
+    bud.add_argument("--json", action="store_true",
+                     help="print machine-readable JSON")
+    bud.set_defaults(func=cmd_budget)
     return parser
 
 
@@ -272,7 +468,7 @@ def main(argv=None):
             print("Could not load Hugging Face tokenizer %s: %s"
                   % (args.hf_model, exc), file=sys.stderr)
             return 2
-        if args.command in ("sample", "count"):
+        if args.command in ("sample", "count", "benchmark", "files", "budget"):
             args.tokenizer = name
     if args.command == "compare" and not args.sample and args.text is None:
         parser.error("compare needs text, or --sample")

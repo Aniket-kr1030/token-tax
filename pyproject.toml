@@ -4,11 +4,25 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "token-tax"
-version = "0.2.0"
+version = "0.3.0"
 description = "Measure how many more tokens Indian languages cost than English on real tokenizers"
 readme = "README.md"
 requires-python = ">=3.9"
 license = { text = "MIT" }
+authors = [{ name = "Aniket Kumar" }]
+keywords = ["tokenizer", "llm", "indic", "nlp", "open-source", "build-in-public"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Text Processing :: Linguistic",
+]
 dependencies = ["tiktoken>=0.7"]
 
 [project.optional-dependencies]
@@ -17,6 +31,12 @@ hf = ["transformers>=4.40"]
 
 [project.scripts]
 token-tax = "token_tax.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Aniket-kr1030/token-tax"
+Repository = "https://github.com/Aniket-kr1030/token-tax"
+Issues = "https://github.com/Aniket-kr1030/token-tax/issues"
+Changelog = "https://github.com/Aniket-kr1030/token-tax/blob/main/CHANGELOG.md"
 
 [tool.setuptools.packages.find]
 where = ["src"]
