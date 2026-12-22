@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Indic token tax</title>
+<style>
+  body { margin: 0; background: #0f1115; color: #f2f4f8;
+         font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  .card { max-width: 880px; margin: 40px auto; padding: 40px 44px;
+          background: #171a21; border-radius: 16px; }
+  h1 { font-size: 30px; margin: 0 0 6px; }
+  .sub { color: #a7b0c0; font-size: 15px; margin: 0 0 28px; line-height: 1.5; }
+  .row { display: flex; align-items: center; gap: 14px; margin: 10px 0; }
+  .label { width: 170px; text-align: right; font-size: 15px; }
+  .track { flex: 1; background: #232833; border-radius: 6px; height: 26px; }
+  .bar { height: 26px; border-radius: 6px; background: #f59e0b; }
+  .bar.english { background: #38bdf8; }
+  .value { width: 150px; font-size: 14px; color: #cfd6e4;
+           font-variant-numeric: tabular-nums; }
+  .foot { color: #7c8698; font-size: 13px; margin-top: 28px; line-height: 1.6; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>The Indic token tax</h1>
+  <p class="sub">Same sentence, ten languages. Article 1 of the Universal
+  Declaration of Human Rights, counted with the o200k_base tokenizer.
+  More tokens means more cost and less room in the context window.</p>
+  <div class="row"><div class="label">English</div><div class="track"><div class="bar english" style="width:19.6%"></div></div><div class="value">33 tokens &middot; 1.00x</div></div>
+  <div class="row"><div class="label">Hindi</div><div class="track"><div class="bar" style="width:32.1%"></div></div><div class="value">54 tokens &middot; 1.64x</div></div>
+  <div class="row"><div class="label">Bengali</div><div class="track"><div class="bar" style="width:33.3%"></div></div><div class="value">56 tokens &middot; 1.70x</div></div>
+  <div class="row"><div class="label">Kannada</div><div class="track"><div class="bar" style="width:33.9%"></div></div><div class="value">57 tokens &middot; 1.73x</div></div>
+  <div class="row"><div class="label">Marathi</div><div class="track"><div class="bar" style="width:38.1%"></div></div><div class="value">64 tokens &middot; 1.94x</div></div>
+  <div class="row"><div class="label">Hindi (romanised)</div><div class="track"><div class="bar" style="width:38.7%"></div></div><div class="value">65 tokens &middot; 1.97x</div></div>
+  <div class="row"><div class="label">Malayalam</div><div class="track"><div class="bar" style="width:43.5%"></div></div><div class="value">73 tokens &middot; 2.21x</div></div>
+  <div class="row"><div class="label">Telugu</div><div class="track"><div class="bar" style="width:44.6%"></div></div><div class="value">75 tokens &middot; 2.27x</div></div>
+  <div class="row"><div class="label">Tamil</div><div class="track"><div class="bar" style="width:45.2%"></div></div><div class="value">76 tokens &middot; 2.30x</div></div>
+  <div class="row"><div class="label">Odia</div><div class="track"><div class="bar" style="width:100.0%"></div></div><div class="value">168 tokens &middot; 5.09x</div></div>
+  <p class="foot">Day 1 of bullying GPUs into doing useful work.
+  Counts measured with token-tax. Cost estimates use $2.50 per 1M tokens.
+  Tokenizers differ by model, so treat this as a comparison, not a bill.</p>
+</div>
+</body>
+</html>
